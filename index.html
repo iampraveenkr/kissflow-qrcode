@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>QR Code Generator</title>
+    <style>
+        h1,
+        h3 {
+            color: green;
+        }
+ 
+        body,
+        header {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #qr-code {
+        margin-top: 80px; /* You can adjust this value to set the desired top margin */
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    #print-button {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            background-color: #0564FF;
+            color: #fff;
+            padding: 10px;
+            cursor: pointer;
+            border: none;
+            border-radius: 5px;
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://unpkg.com/@kissflow/lowcode-client-sdk@latest/dist/kfsdk.umd.js"></script>
+</head>
+ 
+<body>
+    <main>
+        <button id="print-button" onclick="printQrCode()">Print QR</button>
+        <div id="qr-code"></div>
+    </main>
+    <script>
+        let kf;
+ 
+        // Function to generate QR code
+        function generateQrCode(qrContent) {
+            return new QRCode("qr-code", {
+                text: qrContent,
+                width: 256,
+                height: 256,
+                colorDark: "#000000",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.H,
+            });
+        }
+ 
+        // Function to convert QR code to a Blob
+        function convertQRCodeToBlob(qrCode) {
+            const canvas = document.createElement("canvas");
+            canvas.width = 256;
+            canvas.height = 256;
+            const context = canvas.getContext("2d");
+            const img = new Image();
+            img.src = qrCode._el.childNodes[1].src; // Get QR code image from the QRCode instance
+            context.drawImage(img, 0, 0);
+ 
+            return new Promise((resolve) => {
+                canvas.toBlob((blob) => {
+                    resolve(blob);
+                }, "image/png");
+            });
+        }
+ 
+
+        window.onload = async function () {
+    kf = await window.kf.initialize();
+    let assetID = await kf.app.getVariable("asset_id");
+    let accountId = await kf.app.getVariable("account_Id");
+    let instanceID = await kf.app.getVariable("qr_Current_Instance_Id");
+    let qr_Upload_Status = await kf.app.getVariable("qr_Upload_Status");
+    let formId = await kf.app.getVariable("tangible_master_form_id");
+    let Yes = "Variable Update Test";
+    kf.app.setVariable("qr_Upload_Status", Yes);
+    console.log("status is " + qr_Upload_Status);
+
+    console.log("Asset ID is" + assetID);
+    const qrCode = generateQrCode(assetID);
+
+    // Convert QR code to Blob
+   const qrImageBlob = await convertQRCodeToBlob(qrCode);
+   // console.log("Updated code!");
+
+    // Define the payload and headers for the POST request
+    const payload = JSON.stringify({
+        assetID: assetID,
+        accountId: accountId,
+        instanceId: instanceID,
+        formId: formId
+    });
+
+    const headers = {
+        "Content-Type": "application/json",
+        "X-Access-Key-Id": "Akd0ce21f9-a691-48a2-b662-13b088074886",
+        "X-Access-Key-Secret": "KLIQwUYLXV5KR0lEzTx1eHVMQL1LUP02waaB9A2x48jwxUuFqc5gw3gWqEr66gABLT4uxC3aweTuCKCrVdlzg"
+    };
+
+    // Make the POST request
+    kf.api("/integration/2/"+accountId+"/webhook/FuTSy5Fsep8f9Q-322zxBiudtKPApvRXSVVMf2mQ6KoEBnCaZTFu8FXABQDkuDmEtT2Gf5lzJHz2Pb4-xnew", {
+        method: "POST",
+       // headers: headers,
+        body: payload
+    })
+    .then(response => response)
+    .then(data => {
+        console.log("POST request response:", data);
+    })
+    .catch(error => {
+        console.error("Error making POST request:", error);
+    });
+};
+function printQrCode() {
+            // Open the print dialog for the QR code
+            window.print();
+        };
+    </script>
+</body>
+</html>
